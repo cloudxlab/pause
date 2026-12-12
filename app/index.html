@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pause</title>
+<meta name="description" content="A quiet breathing timer. Breathe with the sun as it rises and sets over a lake.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format('woff2');font-weight:300 900}
+:root{color-scheme:light dark;--sky1:#f4a48d;--sky2:#ffe0b8;--ink:#14323a;--sun:#fffaea;--far:#d99c8c;--mid:#7d8f8b;--near:#265963;--w1:#12505c;--w2:#0a323b;--foam:#eef6f2;--soft:#b9d3d1;--go:#ffa488;
+/* system bars: env() on iOS, set by the shell on Android */
+--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--sky1:#0d2130;--sky2:#3f6a72;--ink:#eef4f0;--sun:#f4f0de;--far:#31565f;--mid:#1e404a;--near:#102b35;--w1:#0b2730;--w2:#06171d}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--w2);color:var(--foam);font:16px/1.5 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+header{position:absolute;inset:0 0 auto;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(14px + var(--top)) max(16px,4vw) 14px;color:var(--ink)}
+h1{margin:0;font-size:32px;font-weight:600;line-height:1.05}
+#sky{flex:1 0 250px;position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
+#sky svg{position:absolute;inset:0;width:100%;height:100%}
+#sun,#glow{will-change:transform,opacity}
+#water{flex:none;position:relative;margin-top:-2px;background:linear-gradient(var(--w1),var(--w2));padding:0 max(16px,4vw) calc(16px + var(--bot))}
+#shine{height:64px;display:grid;justify-items:center;align-content:space-evenly}
+#shine i{height:4px;border-radius:4px;background:var(--sun);will-change:transform,opacity}
+main{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:640px;margin:auto;text-align:center}
+section{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;visibility:hidden}
+section.on{visibility:visible}
+h2,#cue{margin:0;font-size:clamp(32px,7vw,48px);line-height:1.05;font-weight:500}
+p{margin:0;color:var(--soft)}
+.set{width:100%;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.set h3{flex:0 0 100%;margin:0;font-weight:400;color:var(--soft);font-size:14px}
+label{position:relative;display:block}
+label input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+label span,button{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff4d;font:inherit;font-weight:500;line-height:1;color:var(--foam);background:none}
+label input:checked+span{background:var(--foam);color:#0a323b;border-color:var(--foam)}
+button{cursor:pointer}button:hover,label:hover span{border-color:var(--foam)}
+:focus-visible,label input:focus-visible+span{outline:3px solid var(--go);outline-offset:3px}
+.go{background:var(--go);border-color:var(--go);color:#14323a;font-weight:600;min-height:52px;padding:0 36px;border-radius:26px}
+header button{color:var(--ink);border-color:currentColor}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#count{font-size:64px;line-height:1;font-weight:400;color:var(--foam);font-variant-numeric:tabular-nums;min-height:64px}
+#prog{font-variant-numeric:tabular-nums}
+#hint{min-height:3em;max-width:46ch}
+#doneT{outline:0}#week{min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--soft)}
+#days{display:flex;gap:8px}#days b{display:grid;justify-items:center;gap:3px;font-weight:500;font-size:13px}
+#days i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--soft)}#days .y i{background:var(--go);border-color:var(--go)}
+#clear{border:0;min-height:44px;padding:0 8px;font-size:14px;text-decoration:underline;color:var(--soft)}
+#rem{display:flex;gap:8px;align-items:center}
+#rem input[type=time]{font:inherit;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff4d;background:none;color:var(--foam);color-scheme:dark}
+html.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@media(max-width:480px){section{gap:10px}label span,button{padding:0 11px}.set{gap:6px}.go{padding:0 36px}#shine{height:52px}#sky{flex-basis:210px}}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>Pause</h1><button id="snd" aria-pressed="true">Bells on</button></header>
+<div id="sky" aria-hidden="true"><svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
+<defs><radialGradient id="g"><stop offset=".2" style="stop-color:var(--sun)" stop-opacity=".75"/><stop offset="1" style="stop-color:var(--sun)" stop-opacity="0"/></radialGradient></defs>
+<g id="sun"><circle id="glow" r="230" fill="url(#g)"/><circle r="66" style="fill:var(--sun)"/></g>
+<path style="fill:var(--far)" d="M0 455C110 400 190 430 280 480S430 560 600 572 800 520 900 470 1090 410 1200 450V600H0Z"/>
+<path style="fill:var(--mid)" d="M0 490C120 470 220 500 320 545S480 590 620 592 850 570 960 525 1120 480 1200 500V600H0Z"/>
+<path style="fill:var(--near)" d="M0 530C130 515 260 560 380 584S520 599 600 599 800 596 900 578 1080 540 1200 545V600H0Z"/>
+</svg></div>
+<div id="water"><div id="shine" aria-hidden="true"><i style="width:150px"></i><i style="width:104px"></i><i style="width:64px"></i><i style="width:30px"></i></div>
+<main>
+<section id="setup" class="on">
+<div class="set" id="pats" role="radiogroup" aria-label="Rhythm"><h3>Rhythm</h3></div>
+<p id="hint"></p>
+<div class="set" id="mins" role="radiogroup" aria-label="Minutes"><h3>Minutes</h3></div>
+<button class="go" id="begin">Begin</button>
+<div id="week"><div id="days"></div><span id="sum"></span><button id="clear">Clear</button></div>
+<div id="rem" hidden><label><input type="checkbox" id="remOn"><span>Daily reminder</span></label><input type="time" id="remAt" aria-label="Reminder time" hidden></div>
+</section>
+<section id="sit">
+<div id="cue" aria-live="polite"></div><div id="count" aria-hidden="true"></div><p id="prog"></p>
+<div class="row"><button id="hold">Pause</button><button id="end">End</button></div>
+</section>
+<section id="done">
+<h2 id="doneT" tabindex="-1"></h2><p>How do you feel now?</p>
+<div class="row" id="feel"></div>
+<div class="row"><button class="go" id="back">Finish</button></div>
+</section>
+</main></div>
+<script>{
+const $=i=>document.getElementById(i);
+// steps: seconds for in, hold, out, hold
+const P=[
+{id:'even',n:'Even',s:[5,0,5,0],h:'In for 5, out for 5. A steady pace for any time of day.'},
+{id:'box',n:'Box',s:[4,4,4,4],h:'In, hold, out, hold, 4 each. Good for gathering your focus.'},
+{id:'long',n:'Long exhale',s:[4,0,6,0],h:'In for 4, out for 6. Good for slowing down.'},
+{id:'478',n:'4-7-8',s:[4,7,8,0],h:'In for 4, hold for 7, out for 8. If you feel light-headed, go back to normal breathing.'},
+{id:'sit',n:'Just sit',h:'No counting. The sun rises once, slowly, over your whole pause.'}];
+const M=[1,3,5,10,20],CUE=['Breathe in','Hold','Breathe out','Hold'],FEEL=['Calmer','About the same','Restless'];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('pause.'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('pause.'+k,JSON.stringify(v))}catch{}};
+let pat=P.find(p=>p.id===load('pat'))||P[0],min=M.includes(load('min'))?load('min'):3,sound=load('snd',true);
+let log=load('log',[]);if(!Array.isArray(log))log=[];
+let undo=null,run=null,ac=null,lock=null,last=null;
+// Set by the iPhone and Android shells; absent in a browser
+const N=window.Native;
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+
+const chips=(name,list)=>list.map(([v,t,on])=>`<label><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${on?'checked':''}><span>${t}</span></label>`).join('');
+$('pats').insertAdjacentHTML('beforeend',chips('pat',P.map(p=>[p.id,p.n,p===pat])));
+$('mins').insertAdjacentHTML('beforeend',chips('min',M.map(m=>[m,m,m===min])));
+$('feel').innerHTML=chips('feel',FEEL.map((f,i)=>[i,f]));
+$('hint').textContent=pat.h;
+$('pats').onchange=e=>{pat=P.find(p=>p.id===e.target.value);$('hint').textContent=pat.h;save('pat',pat.id)};
+$('mins').onchange=e=>{min=+e.target.value;save('min',min)};
+
+const show=id=>{for(const s of document.querySelectorAll('section'))s.classList.toggle('on',s.id===id)};
+const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const dur=s=>{s=Math.round(s);const m=Math.round(s/60);return s<50?s+' seconds':m===1?'1 minute':m+' minutes'};
+function week(){
+ let sum=0;const out=[];
+ for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);
+  const s=log.filter(x=>x.d===day(d)).reduce((a,x)=>a+x.s,0);sum+=s;
+  const n=d.toLocaleDateString(undefined,{weekday:'long'});
+  out.push(`<b class="${s?'y':''}" role="img" aria-label="${n}: ${s?dur(s):'no pause'}"><i></i>${n[0]}</b>`)}
+ $('days').innerHTML=out.join('');
+ $('sum').textContent=sum?dur(sum)+' in 7 days':'No pauses yet this week';
+ $('clear').hidden=!log.length&&!undo;$('clear').textContent=undo?'Undo':'Clear';
+}
+$('clear').onclick=()=>{if(undo){log=undo;undo=null}else{undo=log;log=[]}save('log',log);week()};
+
+function tone(f,v,len){
+ if(!sound||!ac)return;
+ const t=ac.currentTime;
+ for(const [k,a] of [[1,1],[2.76,.25]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+len/k);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+}
+const audio=()=>{try{ac??=new (window.AudioContext||webkitAudioContext)();ac.resume()?.catch(()=>{})}catch{}};
+const sndUI=()=>{$('snd').textContent=sound?'Bells on':'Bells off';$('snd').setAttribute('aria-pressed',sound)};
+$('snd').onclick=()=>{sound=!sound;save('snd',sound);sndUI();audio();tone(396,.12,2)};
+async function wake(on){if(N){N.awake(on);return}try{if(on){const l=await navigator.wakeLock.request('screen');if(run&&!run.paused)lock=l;else l.release()}else{const l=lock;lock=null;await l?.release()}}catch{}}
+
+function scene(l){
+ if(still.matches)l=.6;
+ $('sun').setAttribute('transform',`translate(600 ${585-235*l})`);
+ $('glow').style.opacity=.35+.65*l;
+ [...$('shine').children].forEach((e,i)=>{e.style.transform=`scaleX(${.45+.75*l})`;e.style.opacity=(.25+.6*l)*(1-i*.18)});
+}
+const ease=x=>(1-Math.cos(Math.PI*x))/2;
+const now=()=>run.paused?run.acc:run.acc+(performance.now()-run.t0)/1000;
+// Where a moment falls in the breath: step, seconds left in it, sun height, breath number
+function at(t,s){
+ const c=s.reduce((a,b)=>a+b);let r=t%c,i=0;
+ while(i<3&&r>=s[i])r-=s[i++];
+ const x=r/s[i];return{i,left:Math.ceil(s[i]-r),l:[ease(x),1,1-ease(x),0][i],n:Math.floor(t/c)+1};
+}
+function tick(){
+ if(!run||run.paused)return;
+ const t=now();if(t>=run.total)return finish(run.total);
+ const left=Math.ceil(run.total-t),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ if(!run.s){scene(ease(t/run.total));$('prog').textContent=clock+' left';return}
+ const b=at(t,run.s);scene(b.l);
+ const key=b.n+'.'+b.i;
+ if(key!==run.key){if(run.key)tone([330,392,262,392][b.i],.05,1.6);if(run.s[b.i])N?.haptic(b.i===0?'rise':b.i===2?'fall':'hold');run.key=key;$('cue').textContent=CUE[b.i]}
+ $('count').textContent=b.left;
+ $('prog').textContent=`Breath ${b.n} of ${run.breaths}, ${clock} left`;
+}
+function loop(){if(!run||run.paused)return;tick();requestAnimationFrame(loop)}
+function begin(){
+ audio();undo=null;
+ const c=pat.s?.reduce((a,b)=>a+b),breaths=c&&Math.max(1,Math.round(min*60/c));
+ run={s:pat.s,breaths,total:c?breaths*c:min*60,acc:0,t0:performance.now(),paused:false,key:''};
+ $('cue').textContent=run.s?'':'Just sit';$('count').textContent='';$('count').hidden=!run.s;
+ $('hold').textContent='Pause';show('sit');$('hold').focus({preventScroll:true});tone(396,.16,5);wake(true);loop();
+}
+function toggle(){
+ if(run.paused){run.paused=false;run.t0=performance.now();run.key='';audio();wake(true);$('hold').textContent='Pause';if(!run.s)$('cue').textContent='Just sit';loop()}
+ else{run.acc=now();run.paused=true;wake(false);$('hold').textContent='Carry on';$('cue').textContent='Take your time'}
+}
+function finish(s){
+ run=null;wake(false);
+ if(s<10){home();return}
+ tone(396,.18,6);N?.haptic('done');
+ last={d:day(new Date()),s:Math.round(s)};log.push(last);save('log',log);week();
+ $('doneT').textContent='You paused for '+dur(s);
+ for(const r of document.querySelectorAll('[name=feel]'))r.checked=false;
+ scene(1);show('done');$('doneT').focus({preventScroll:true});
+}
+function home(){scene(.45);week();show('setup');$('begin').focus({preventScroll:true})}
+$('feel').onchange=e=>{last.f=FEEL[e.target.value];save('log',log)};
+$('begin').onclick=begin;$('hold').onclick=toggle;$('end').onclick=()=>finish(now());$('back').onclick=home;
+addEventListener('keydown',e=>{
+ if(e.repeat||e.target.closest('button,input'))return;
+ if(e.key===' '){e.preventDefault();if(run)toggle();else if($('setup').classList.contains('on'))begin()}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&run)finish(now())});
+setInterval(tick,500); // keeps time, and rings the last bell, when the tab is in the background
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&N&&run&&!run.paused)toggle();if(!document.hidden){if(run&&!run.paused)wake(true);else if(!run)week()}});
+if(N){
+ document.documentElement.classList.add('app');$('rem').hidden=false;
+ let rem=load('rem',{on:false,at:'15:00'});
+ const ui=()=>{$('remOn').checked=rem.on;$('remAt').hidden=!rem.on;$('remAt').value=rem.at};
+ const set=()=>{save('rem',rem);ui();N.reminder(rem.on?rem.at:'')};
+ $('remOn').onchange=e=>{rem.on=e.target.checked;set()};
+ $('remAt').onchange=e=>{if(e.target.value){rem.at=e.target.value;set()}else ui()};
+ // the shell calls this when notifications aren't allowed
+ window.reminderRefused=()=>{rem.on=false;save('rem',rem);ui();$('hint').textContent='To get reminders, allow notifications for Pause in your phone\u2019s settings.'};
+ ui();
+}
+sndUI();week();scene(.45);
+}</script></body></html>
