@@ -43,7 +43,7 @@ header button{color:var(--ink);border-color:currentColor}
 #days{display:flex;gap:8px}#days b{display:grid;justify-items:center;gap:3px;font-weight:500;font-size:13px}
 #days i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--soft)}#days .y i{background:var(--go);border-color:var(--go)}
 #clear{border:0;min-height:44px;padding:0 8px;font-size:14px;text-decoration:underline;color:var(--soft)}
-#rem{display:flex;gap:8px;align-items:center}
+#rem{display:flex;gap:8px;align-items:center}#rem a{padding:12px 8px;font-size:14px;color:var(--soft)}
 #rem input[type=time]{font:inherit;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff4d;background:none;color:var(--foam);color-scheme:dark}
 html.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(max-width:480px){section{gap:10px}label span,button{padding:0 11px}.set{gap:6px}.go{padding:0 36px}#shine{height:52px}#sky{flex-basis:210px}}
@@ -65,7 +65,7 @@ html.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-w
 <div class="set" id="mins" role="radiogroup" aria-label="Minutes"><h3>Minutes</h3></div>
 <button class="go" id="begin">Begin</button>
 <div id="week"><div id="days"></div><span id="sum"></span><button id="clear">Clear</button></div>
-<div id="rem" hidden><label><input type="checkbox" id="remOn"><span>Daily reminder</span></label><input type="time" id="remAt" aria-label="Reminder time" hidden></div>
+<div id="rem" hidden><label><input type="checkbox" id="remOn"><span>Daily reminder</span></label><input type="time" id="remAt" aria-label="Reminder time" hidden><a href="https://cloudxlab.github.io/pause/privacy.html">Privacy</a></div>
 </section>
 <section id="sit">
 <div id="cue" aria-live="polite"></div><div id="count" aria-hidden="true"></div><p id="prog"></p>
