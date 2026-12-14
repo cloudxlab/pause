@@ -126,9 +126,10 @@ function tone(f,v,len){
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+len/k);
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
 }
-const audio=()=>{try{ac??=new (window.AudioContext||webkitAudioContext)();ac.resume()?.catch(()=>{})}catch{}};
+// 'playback': iPhones otherwise mute the bells in silent mode, even when they are on here
+const audio=()=>{try{if(sound&&navigator.audioSession)navigator.audioSession.type='playback';ac??=new (window.AudioContext||webkitAudioContext)();ac.resume()?.catch(()=>{})}catch{}};
 const sndUI=()=>{$('snd').textContent=sound?'Bells on':'Bells off';$('snd').setAttribute('aria-pressed',sound)};
-$('snd').onclick=()=>{sound=!sound;save('snd',sound);sndUI();audio();tone(396,.12,2)};
+$('snd').onclick=()=>{sound=!sound;save('snd',sound);sndUI();audio();tone(396,.4,2)};
 async function wake(on){if(N){N.awake(on);return}try{if(on){const l=await navigator.wakeLock.request('screen');if(run&&!run.paused)lock=l;else l.release()}else{const l=lock;lock=null;await l?.release()}}catch{}}
 
 function scene(l){
@@ -152,7 +153,7 @@ function tick(){
  if(!run.s){scene(ease(t/run.total));$('prog').textContent=clock+' left';return}
  const b=at(t,run.s);scene(b.l);
  const key=b.n+'.'+b.i;
- if(key!==run.key){if(run.key)tone([330,392,262,392][b.i],.05,1.6);if(run.s[b.i])N?.haptic(b.i===0?'rise':b.i===2?'fall':'hold');run.key=key;$('cue').textContent=CUE[b.i]}
+ if(key!==run.key){if(run.key)tone([330,392,262,392][b.i],.35,1.8);if(run.s[b.i])N?.haptic(b.i===0?'rise':b.i===2?'fall':'hold');run.key=key;$('cue').textContent=CUE[b.i]}
  $('count').textContent=b.left;
  $('prog').textContent=`Breath ${b.n} of ${run.breaths}, ${clock} left`;
 }
@@ -162,7 +163,7 @@ function begin(){
  const c=pat.s?.reduce((a,b)=>a+b),breaths=c&&Math.max(1,Math.round(min*60/c));
  run={s:pat.s,breaths,total:c?breaths*c:min*60,acc:0,t0:performance.now(),paused:false,key:''};
  $('cue').textContent=run.s?'':'Just sit';$('count').textContent='';$('count').hidden=!run.s;
- $('hold').textContent='Pause';show('sit');$('hold').focus({preventScroll:true});tone(396,.16,5);wake(true);loop();
+ $('hold').textContent='Pause';show('sit');$('hold').focus({preventScroll:true});tone(396,.5,5);wake(true);loop();
 }
 function toggle(){
  if(run.paused){run.paused=false;run.t0=performance.now();run.key='';audio();wake(true);$('hold').textContent='Pause';if(!run.s)$('cue').textContent='Just sit';loop()}
@@ -171,7 +172,7 @@ function toggle(){
 function finish(s){
  run=null;wake(false);
  if(s<10){home();return}
- tone(396,.18,6);N?.haptic('done');
+ tone(396,.5,6);N?.haptic('done');
  last={d:day(new Date()),s:Math.round(s)};log.push(last);save('log',log);week();
  $('doneT').textContent='You paused for '+dur(s);
  for(const r of document.querySelectorAll('[name=feel]'))r.checked=false;
